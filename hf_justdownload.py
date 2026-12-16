@@ -85,6 +85,24 @@ def ensure_binary(directory: Path, name: str, fetch=urllib.request.urlopen, log=
     return target
 
 
+def run(binary: Path, args: list) -> int:
+    """Run justdownload with args in a process of its own and return its exit
+    code, as a shell would report it.
+
+    Ctrl-C reaches justdownload directly from the terminal, and it saves its
+    progress before it exits. hf force-kills this process a quarter second
+    after Ctrl-C; with exec, that would be justdownload itself, cut off in
+    the middle of saving. As a child it outlives us and finishes.
+    """
+    child = subprocess.Popen([str(binary), *args])
+    # Only after the start: a child would inherit an ignored SIGINT.
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    code = child.wait()
+    if code < 0:
+        return 128 - code
+    return code
+
+
 def main() -> None:
     try:
         name = asset_name(platform.system(), platform.machine())
@@ -92,13 +110,7 @@ def main() -> None:
     except ExtensionError as e:
         print(f"hf justdownload: {e}", file=sys.stderr)
         sys.exit(1)
-    args = [str(binary), *sys.argv[1:]]
-    if os.name != "nt":
-        os.execv(binary, args)
-    # Windows has no exec. The console sends Ctrl-C to justdownload as well,
-    # which saves its progress and exits; wait for that, then pass its code on.
-    signal.signal(signal.SIGINT, signal.SIG_IGN)
-    sys.exit(subprocess.call(args))
+    sys.exit(run(binary, sys.argv[1:]))
 
 
 if __name__ == "__main__":
