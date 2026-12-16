@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hf-justdownload"
+version = "0.1.0"
+description = "hf download that picks up where it stopped, as an hf command"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+
+[project.scripts]
+hf-justdownload = "hf_justdownload:main"
+
+[project.urls]
+Homepage = "https://github.com/cryguy/justdownload"
+
+[tool.setuptools]
+py-modules = ["hf_justdownload"]
